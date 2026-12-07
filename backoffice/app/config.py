@@ -1,0 +1,22 @@
+"""Backoffice settings, read from environment variables (or a .env file)."""
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str = "postgresql+psycopg://hbntory:hbntory@localhost:5432/hbntory"
+    product_api_url: str = "http://localhost:5001"
+    product_api_timeout_s: float = 5.0
+
+    # Seed-only secrets. Never stored as plain text: the seed script hashes them.
+    admin_username: str = "admin"
+    admin_password: str | None = None
+    demo_user_password: str | None = None
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

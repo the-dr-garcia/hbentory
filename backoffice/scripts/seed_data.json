@@ -1,0 +1,17 @@
+{
+  "branches": [
+    {"code": "MTY-01", "name": "Monterrey Centro", "address": "Av. Constitucion 100, Monterrey"},
+    {"code": "CDMX-01", "name": "CDMX Reforma", "address": "Paseo de la Reforma 250, CDMX"},
+    {"code": "GDL-01", "name": "Guadalajara Chapultepec", "address": "Av. Chapultepec 80, Guadalajara"}
+  ],
+  "demo_users": [
+    {"username": "mty_clerk", "branch": "MTY-01"},
+    {"username": "cdmx_clerk", "branch": "CDMX-01"},
+    {"username": "gdl_clerk", "branch": "GDL-01"}
+  ],
+  "stock": {
+    "MTY-01": {"HB-LAP-1001": 5, "HB-MON-2101": 3, "HB-KBD-4101": 10, "HB-MSE-4201": 12, "HB-SSD-7101": 4},
+    "CDMX-01": {"HB-LAP-1001": 2, "HB-LAP-1002": 6, "HB-KBD-4101": 4, "HB-MSE-4201": 8, "HB-CAM-5101": 7, "HB-HDS-5301": 5},
+    "GDL-01": {"HB-MON-2101": 6, "HB-KBD-4102": 9, "HB-SSD-7102": 2, "HB-USB-7201": 20, "HB-DEV-1111": 3}
+  }
+}
