@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}HBntory Backoffice{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">HBntory <span>Backoffice</span></a>
+    {% if user %}
+    <nav>
+      {% if user.is_admin %}
+        <a href="/admin/users">Users</a>
+      {% else %}
+        <a href="/stock">My branch stock</a>
+        <a href="/stock/products">Product catalog</a>
+      {% endif %}
+    </nav>
+    <div class="who">
+      <span>{{ user.username }} · {{ "Administrator" if user.is_admin else user.branch.code ~ " · " ~ user.branch.name }}</span>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+        <button class="link" type="submit">Log out</button>
+      </form>
+    </div>
+    {% endif %}
+  </header>
+
+  <main>
+    {% for category, message in pop_flashes(request) %}
+      <p class="alert {{ category }}" role="status">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

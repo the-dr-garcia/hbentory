@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Product catalog · {{ branch.code }} · HBntory{% endblock %}
+{% block content %}
+{% include "stock/_branch.html" %}
+
+<div class="heading">
+  <h1>Product catalog</h1>
+  <span class="muted">Live from the Product API · nothing here is stored locally</span>
+</div>
+
+<form class="filters" method="get" action="/stock/products">
+  <label>Search
+    <input name="q" value="{{ q }}" placeholder="Name, SKU, description or tag" maxlength="100">
+  </label>
+  <label>Category
+    <select name="category">
+      <option value="">All categories</option>
+      {% for c in categories %}<option {{ "selected" if c == category }}>{{ c }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="check"><input type="checkbox" name="include_discontinued" value="true" {{ "checked" if include_discontinued }}> Include discontinued</label>
+  <button type="submit">Search</button>
+  {% if q or category or include_discontinued %}<a href="/stock/products">Clear</a>{% endif %}
+</form>
+
+{% if error %}
+  <p class="alert warning" role="status">{{ error }}</p>
+{% else %}
+  <p class="muted">{{ count }} product(s){% if q %} matching “{{ q }}”{% endif %}{% if category %} in {{ category }}{% endif %}.</p>
+  <table>
+    <thead>
+      <tr><th>SKU</th><th>Product</th><th>Category</th><th class="num">Unit price</th><th class="num">In {{ branch.code }}</th><th>Add to {{ branch.code }}</th></tr>
+    </thead>
+    <tbody>
+    {% for p in results %}
+      <tr>
+        <td><a href="/stock?sku={{ p.sku|urlencode }}"><code>{{ p.sku }}</code></a></td>
+        <td>
+          {{ p.name }}{% if p.discontinued %} <span class="badge">Discontinued</span>{% endif %}
+          <div class="muted small">{{ p.brand }} · {{ p.supplier_name }}</div>
+        </td>
+        <td>{{ p.category }}</td>
+        <td class="num">{{ "%.2f"|format(p.unit_price) }} {{ p.currency }}</td>
+        <td class="num"><strong>{{ quantities.get(p.sku, 0) }}</strong></td>
+        <td>
+          <form class="inline-add" method="post" action="/stock/add">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+            <input type="hidden" name="sku" value="{{ p.sku }}">
+            <input type="hidden" name="return_to" value="{{ here }}">
+            <input name="quantity" type="number" min="1" step="1" required aria-label="Quantity of {{ p.sku }}">
+            <button type="submit">Add</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="muted">No products match this search.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  {% if pages > 1 %}
+  <nav class="pager">
+    {% set base = "/stock/products?q=" ~ (q|urlencode) ~ "&category=" ~ (category|urlencode) ~ ("&include_discontinued=true" if include_discontinued else "") %}
+    {% if page > 1 %}<a href="{{ base }}&page={{ page - 1 }}">← Previous</a>{% endif %}
+    <span class="muted">Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a href="{{ base }}&page={{ page + 1 }}">Next →</a>{% endif %}
+  </nav>
+  {% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Stock · {{ branch.code }} · HBntory{% endblock %}
+{% block content %}
+{% include "stock/_branch.html" %}
+
+<div class="heading">
+  <h1>My branch stock</h1>
+  <a href="/stock/products">Browse the product catalog →</a>
+</div>
+
+{% if catalog_error %}<p class="alert warning" role="status">{{ catalog_error }}</p>{% endif %}
+
+<div class="grid">
+  <section class="card">
+    <h2>Add stock to {{ branch.code }}</h2>
+    <form method="post" action="/stock/add">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+      <label>Product SKU
+        <input name="sku" list="catalog-skus" required placeholder="HB-LAP-1001" autocomplete="off">
+      </label>
+      <datalist id="catalog-skus">
+        {% for p in orderable %}<option value="{{ p.sku }}">{{ p.name }}</option>{% endfor %}
+      </datalist>
+      <label>Quantity
+        <input name="quantity" type="number" min="1" step="1" required>
+      </label>
+      <button type="submit">Add</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Remove stock from {{ branch.code }}</h2>
+    <form method="post" action="/stock/remove">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+      <label>Product
+        <select name="sku" required {{ "disabled" if not rows }}>
+          {% for r in rows %}
+            <option value="{{ r.product_sku }}">{{ r.product_sku }}{% if catalog[r.product_sku] %} · {{ catalog[r.product_sku].name }}{% endif %} ({{ r.quantity }})</option>
+          {% else %}
+            <option>No products in stock</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Quantity
+        <input name="quantity" type="number" min="1" step="1" required>
+      </label>
+      <button type="submit" {{ "disabled" if not rows }}>Remove</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Consult a product</h2>
+    <form method="get" action="/stock">
+      <label>Product SKU
+        <input name="sku" list="catalog-skus" required value="{{ consult.sku if consult else '' }}" autocomplete="off">
+      </label>
+      <button type="submit">Consult</button>
+    </form>
+    {% if consult %}
+      {% if consult.error %}
+        <p class="alert error" role="alert">{{ consult.error }}</p>
+      {% else %}
+        <dl class="consult">
+          <dt>In {{ branch.code }}</dt><dd><strong>{{ consult.quantity }}</strong> unit(s)</dd>
+          {% if consult.product %}
+            <dt>Name</dt><dd>{{ consult.product.name }}</dd>
+            <dt>Category</dt><dd>{{ consult.product.category }} · {{ consult.product.brand }}</dd>
+            <dt>Unit price</dt><dd>{{ "%.2f"|format(consult.product.unit_price) }} {{ consult.product.currency }}</dd>
+            {% if consult.product.discontinued %}<dt>Status</dt><dd><span class="badge">Discontinued</span></dd>{% endif %}
+          {% elif not catalog_error %}
+            <dt>Product</dt><dd class="muted">Not found in the Product API.</dd>
+          {% endif %}
+        </dl>
+      {% endif %}
+    {% endif %}
+  </section>
+</div>
+
+<h2>Products in stock in {{ branch.code }}</h2>
+<table>
+  <thead>
+    <tr><th>SKU</th><th>Product</th><th>Category</th><th class="num">Unit price</th><th class="num">Quantity</th><th>Last change</th></tr>
+  </thead>
+  <tbody>
+  {% for r in rows %}
+    {% set p = catalog.get(r.product_sku) %}
+    <tr>
+      <td><code>{{ r.product_sku }}</code></td>
+      <td>{{ p.name if p else "—" }}{% if p and p.discontinued %} <span class="badge">Discontinued</span>{% endif %}</td>
+      <td>{{ p.category if p else "—" }}</td>
+      <td class="num">{{ ("%.2f"|format(p.unit_price)) ~ " " ~ p.currency if p else "—" }}</td>
+      <td class="num"><strong>{{ r.quantity }}</strong></td>
+      <td class="muted">{{ r.updated_at.strftime("%Y-%m-%d %H:%M") }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">This branch has no products in stock yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

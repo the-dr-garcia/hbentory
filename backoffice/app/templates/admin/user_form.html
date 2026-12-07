@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% set editing = target is not none %}
+{% block title %}{{ "Edit user" if editing else "New user" }} · HBntory{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ "Edit " ~ target.username if editing else "New branch user" }}</h1>
+  {% if error %}<p class="alert error" role="alert">{{ error }}</p>{% endif %}
+
+  <form method="post" action="{{ '/admin/users/%d/edit' % target.id if editing else '/admin/users/new' }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+
+    <label>Username
+      <input name="username" value="{{ values.username or '' }}" required minlength="3" maxlength="50"
+             pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,49}" autocomplete="off">
+    </label>
+
+    {% if editing and target.is_admin %}
+      <p class="muted">The administrator isn't assigned to a branch.</p>
+    {% else %}
+      <label>Branch
+        <select name="branch_id" required>
+          <option value="">Choose a branch…</option>
+          {% for b in branches %}
+            <option value="{{ b.id }}" {{ "selected" if values.branch_id == b.id|string }}>{{ b.code }} · {{ b.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% if editing %}<p class="muted small">Moving a user changes where they work. The stock stays with the branch it belongs to.</p>{% endif %}
+    {% endif %}
+
+    {% if editing %}
+      <label>New password <small>(leave empty to keep the current one)</small>
+        <input name="new_password" type="password" minlength="8" autocomplete="new-password">
+      </label>
+    {% else %}
+      <label>Password <small>(at least 8 characters)</small>
+        <input name="password" type="password" required minlength="8" autocomplete="new-password">
+      </label>
+    {% endif %}
+
+    <div class="row">
+      <button type="submit">{{ "Save changes" if editing else "Create user" }}</button>
+      <a href="/admin/users">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

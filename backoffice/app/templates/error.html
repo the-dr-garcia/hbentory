@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ status }} · HBntory{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ "Not allowed" if status == 403 else "Not found" if status == 404 else "Invalid request" if status == 400 else "Something went wrong" }}</h1>
+  <p>{{ message }}</p>
+  <p><a href="/">Back to the Backoffice</a></p>
+</section>
+{% endblock %}

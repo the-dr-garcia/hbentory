@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Users · HBntory{% endblock %}
+{% block content %}
+<div class="heading">
+  <h1>Users</h1>
+  <a class="button" href="/admin/users/new">New user</a>
+</div>
+
+<p class="muted">
+  {% if show_deleted %}
+    Showing deleted users too. <a href="/admin/users">Hide deleted</a>
+  {% else %}
+    <a href="/admin/users?show_deleted=true">Show deleted users</a>
+  {% endif %}
+</p>
+
+<table>
+  <thead>
+    <tr><th>Username</th><th>Role</th><th>Branch</th><th>Status</th><th></th></tr>
+  </thead>
+  <tbody>
+  {% for u in users %}
+    <tr class="{{ 'deleted' if not u.is_active }}">
+      <td>{{ u.username }}</td>
+      <td>{{ "Administrator" if u.is_admin else "Branch user" }}</td>
+      <td>{{ u.branch.code ~ " · " ~ u.branch.name if u.branch else "—" }}</td>
+      <td>
+        {% if u.is_active %}<span class="badge ok">Active</span>
+        {% else %}<span class="badge">Deleted {{ u.deleted_at.strftime("%Y-%m-%d") }}</span>{% endif %}
+      </td>
+      <td>
+        <div class="actions">
+        {% if u.is_active %}
+          <a href="/admin/users/{{ u.id }}/edit">Edit</a>
+          {% if not u.is_admin %}
+          <form method="post" action="/admin/users/{{ u.id }}/delete"
+                onsubmit="return confirm('Delete {{ u.username }}? They will no longer be able to log in.');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+            <button class="link danger" type="submit">Delete</button>
+          </form>
+          {% endif %}
+        {% endif %}
+        </div>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">No users.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

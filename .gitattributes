@@ -1,0 +1,2 @@
+# Keep LF endings in the repo and in files copied into Linux containers.
+* text=auto eol=lf
