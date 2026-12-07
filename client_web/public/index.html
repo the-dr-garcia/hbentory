@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask HBntory</title>
+  <meta name="description" content="Ask about HBntory's products and what each branch has in stock.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Ask HBntory</h1>
+      <p class="lead">Ask about our products and what each branch has in stock.</p>
+    </header>
+
+    <form id="ask-form" novalidate>
+      <label for="question" class="visually-hidden">Your question</label>
+      <div class="ask-row">
+        <input id="question" name="question" type="text" maxlength="500" autocomplete="off"
+               placeholder="e.g. Which branches have the mechanical keyboard?" aria-describedby="hint">
+        <button id="ask-button" type="submit">Ask</button>
+      </div>
+      <p id="hint" class="hint"><span id="counter">0</span>/500 · Each question is answered on its own.</p>
+    </form>
+
+    <section class="examples" aria-labelledby="examples-title">
+      <h2 id="examples-title">Try asking</h2>
+      <ul id="examples"></ul>
+    </section>
+
+    <section id="result" class="result" aria-live="polite" hidden>
+      <p class="asked">You asked: <span id="asked"></span></p>
+      <div id="loading" class="loading" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Checking our catalog and branch stock… <span id="elapsed">0</span> s</span>
+        <span class="muted">Answers usually take 10–20 seconds.</span>
+      </div>
+      <div id="answer" class="answer" hidden></div>
+      <div id="error" class="error" role="alert" hidden></div>
+      <details id="debug" class="debug" hidden>
+        <summary>How this was answered (debug)</summary>
+        <ol id="debug-list"></ol>
+      </details>
+    </section>
+
+    <footer>
+      Answers come from HBntory's live product catalog and branch stock. If something can't be
+      checked right now, the assistant says so instead of guessing.
+    </footer>
+  </main>
+</body>
+</html>
