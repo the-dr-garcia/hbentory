@@ -6,7 +6,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hbntory}
       POSTGRES_DB: ${POSTGRES_DB:-hbntory}
     ports:
-      - "5432:5432"
+      # 5433 on the host: 5432 is often taken by a local PostgreSQL install.
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,20 +23,87 @@ services:
     ports:
       - "5001:5000"
 
-  # One-shot job: applies migrations, then seeds branches, admin and sample stock.
+  # One-shot job: applies migrations, seeds branches, admin and sample stock,
+  # and sets up the read-only DB role used by the MCP server's stock tools.
   backoffice-migrate:
     build: ./backoffice
-    env_file: .env
     environment:
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-}
+      MCP_DB_PASSWORD: ${MCP_DB_PASSWORD:-}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-hbntory}:${POSTGRES_PASSWORD:-hbntory}@db:5432/${POSTGRES_DB:-hbntory}
       PRODUCT_API_URL: http://external-products-api:5000
-    command: ["sh", "-c", "alembic upgrade head && python -m scripts.seed"]
+    command: ["sh", "-c", "alembic upgrade head && python -m scripts.seed && python -m scripts.readonly_role"]
     depends_on:
       db:
         condition: service_healthy
       external-products-api:
         condition: service_started
     restart: on-failure
+
+  # Internal web app: login, user management (admin) and stock (branch users).
+  backoffice:
+    build: ./backoffice
+    environment:
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      SESSION_HTTPS_ONLY: ${SESSION_HTTPS_ONLY:-false}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-hbntory}:${POSTGRES_PASSWORD:-hbntory}@db:5432/${POSTGRES_DB:-hbntory}
+      PRODUCT_API_URL: http://external-products-api:5000
+    ports:
+      - "8000:8000"
+    depends_on:
+      backoffice-migrate:
+        condition: service_completed_successfully
+      external-products-api:
+        condition: service_started
+    restart: unless-stopped
+
+  # MCP tools for the AI service (Streamable HTTP at /mcp): products from the
+  # Product API, stock from the DB through the read-only role.
+  product-mcp-server:
+    build: ./product_mcp_server
+    environment:
+      PRODUCT_API_URL: http://external-products-api:5000
+      STOCK_DATABASE_URL: postgresql://hbntory_readonly:${MCP_DB_PASSWORD:-}@db:5432/${POSTGRES_DB:-hbntory}
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8002"
+    ports:
+      - "8002:8002"
+    depends_on:
+      backoffice-migrate:
+        condition: service_completed_successfully
+      external-products-api:
+        condition: service_started
+    restart: unless-stopped
+
+  # AI Query Service: POST /api/ask -> one agent using the MCP tools.
+  ai-service:
+    build: ./ai_service
+    environment:
+      MCP_URL: http://product-mcp-server:8002/mcp
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai/}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
+      # From .env, or else GEMINI_API_KEY from the shell that runs docker compose.
+      LLM_API_KEY: ${LLM_API_KEY:-${GEMINI_API_KEY:-}}
+      AI_DEBUG: ${AI_DEBUG:-false}
+    ports:
+      - "8001:8001"
+    depends_on:
+      product-mcp-server:
+        condition: service_started
+    restart: unless-stopped
+
+  # Public page: static HTML/JS + nginx proxying /api/ask to the AI service.
+  client-web:
+    build: ./client_web
+    ports:
+      - "8080:80"
+    depends_on:
+      ai-service:
+        condition: service_started
+    restart: unless-stopped
 
 volumes:
   db_data:
